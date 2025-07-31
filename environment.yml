@@ -1,0 +1,8 @@
+name: pyTSEB
+channels:
+    - conda-forge
+dependencies:
+    - python=3
+    - numpy
+    - scipy
+    - pandas

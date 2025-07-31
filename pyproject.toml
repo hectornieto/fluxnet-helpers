@@ -1,0 +1,43 @@
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fluxnet_helpers"
+version = "0.1.0"
+description = "Helper package for processing FLUXNET files"
+authors = [
+    { name = "Héctor Nieto", email = "hector.nieto@csic.es" }
+]
+
+maintainers = [
+    { name = "Héctor Nieto", email = "hector.nieto@csic.es" },
+]
+
+keywords = ['Eddy Covariance',
+            'FLUXNET',
+            'OneFLUX',
+            'Energy, water and carbon fluxes',
+            ]
+
+classifiers  = [
+        "Development Status :: 5 - Production/Stable",
+        "Intended Audience :: Science/Research",
+        "Topic :: Scientific/Engineering :: Agricultural Science",
+        "Topic :: Scientific/Engineering :: Hydrology",
+        "Topic :: Software Development :: Libraries :: Python Modules",
+        "Programming Language :: Python",
+        "Programming Language :: Python :: 3"]
+        
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+readme = "README.md"
+requires-python = ">=3.6"
+
+[project.urls]
+Homepage = "https://github.com/hectornieto/fluxnet_helpers"
+
+[tool.setuptools]
+packages = ["fluxnet_helpers"]
+

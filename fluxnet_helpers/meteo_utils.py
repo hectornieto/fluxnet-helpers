@@ -1,0 +1,168 @@
+import numpy as np
+
+EPSILON = 0.622
+# gas constant for dry air, J/(kg*degK)
+R_D = 287.04
+# acceleration of gravity (m s-2)
+GRAVITY = 9.8
+
+
+def calc_vapor_pressure(t_k):
+    """Calculate the saturation water vapour pressure.
+
+    Parameters
+    ----------
+    t_k : float
+        temperature (K).
+
+    Returns
+    -------
+    ea : float
+        saturation water vapour pressure (mb).
+    """
+
+    t_c = t_k - 273.15
+    ea = 6.112 * np.exp((17.67 * t_c) / (t_c + 243.5))
+    return ea
+
+
+def flux_2_evaporation(flux, t_k=20 + 273.15, time_domain=1):
+    """Converts heat flux units (W m-2) to evaporation rates (mm time-1)
+    to a given temporal window
+
+    Parameters
+    ----------
+    flux : float or numpy array
+        heat flux value to be converted,
+        usually refers to latent heat flux LE to be converted to ET
+    T_K : float or numpy array
+        environmental temperature in Kelvin. Default=20 Celsius
+    time_domain : float
+        Temporal window in hours. Default 1 hour (mm h-1)
+
+    Returns
+    -------
+    et : float or numpy array
+        evaporation rate at the time_domain. Default mm h-1
+    """
+    # Calculate latent heat of vaporization
+    lambda_ = calc_lambda(t_k)  # J kg-1
+    # Density of water
+    rho_w = calc_rho_w(t_k)  # kg m-3
+    et = flux / (rho_w * lambda_)  # m s-1
+    # Convert instantaneous rate to the time_domain rate
+    et = et * 1e3 * time_domain * 3600.  # mm
+    return et
+
+
+def calc_lambda(t_a_k):
+    """Calculates the latent heat of vaporization.
+
+    Parameters
+    ----------
+    t_a_k : float
+        Air temperature (Kelvin).
+
+    Returns
+    -------
+    Lambda : float
+        Latent heat of vaporisation (J kg-1).
+
+    References
+    ----------
+    based on Eq. 3-1 Allen FAO98 """
+
+    lambda_ = 1e6 * (2.501 - (2.361e-3 * (t_a_k - 273.15)))
+    return lambda_
+
+
+
+
+def calc_psicr(c_p, p, lambda_):
+    """ Calculates the psicrometric constant.
+
+    Parameters
+    ----------
+    c_p : float
+        heat capacity of (moist) air at constant pressure (J kg-1 K-1).
+    p : float
+        atmopheric pressure (mb).
+    lambda_ : float
+        latent heat of vaporzation (J kg-1).
+
+    Returns
+    -------
+    psicr : float
+        Psicrometric constant (mb C-1)."""
+
+    psicr = c_p * p / (EPSILON * lambda_)
+    return psicr
+
+
+def calc_rho(p, ea, t_a_k):
+    """Calculates the density of air.
+
+    Parameters
+    ----------
+    p : float
+        total air pressure (dry air + water vapour) (mb).
+    ea : float
+        water vapor pressure at reference height above canopy (mb).
+    t_a_k : float
+        air temperature at reference height (Kelvin).
+
+    Returns
+    -------
+    rho : float
+        density of air (kg m-3).
+
+    References
+    ----------
+    based on equation (2.6) from Brutsaert (2005): Hydrology - An Introduction (pp 25)."""
+
+    # p is multiplied by 100 to convert from mb to Pascals
+    rho = ((p * 100.0) / (R_D * t_a_k)) * (1.0 - (1.0 - EPSILON) * ea / p)
+    return rho
+
+
+def calc_rho_w(t_k):
+    """
+    density of air-free water ata pressure of 101.325kPa
+    :param T_K:
+    :return:
+    density of water (kg m-3)
+    """
+    t = t_k - 273.15  # Temperature in Celsius
+    rho_w = (999.83952 + 16.945176 * t - 7.9870401e-3 * t**2
+             - 46.170461e-6 * t**3 + 105.56302e-9 * t**4
+             - 280.54253e-12 * t**5) / (1 + 16.897850e-3 * t)
+
+    return rho_w
+
+
+def calc_smdi(sm_arr):
+    sm_med = np.nanmedian(sm_arr)
+    sm_max = np.nanmax(sm_arr)
+    sm_min = np.nanmin(sm_arr)
+    smd = np.full_like(sm_arr, np.nan)
+    case = sm_arr <= sm_med
+    smd[case] = (sm_arr[case] - sm_med) / (sm_med - sm_min)
+    smd[~case] = (sm_arr[~case] - sm_med) / (sm_max - sm_med)
+    smdi = []
+    first = True
+    for i in range(np.size(sm_arr)):
+        if first:
+            if np.isfinite(smd[i]):
+                smdi.append(4 * smd[i])
+                first = False
+            else:
+                smdi.append(np.nan)
+        else:
+            if np.isfinite(smd[i]):
+                smdi.append(0.5 * smdi[-1] + 2 * smd[i])
+            else:
+                smdi.append(smdi[-1])
+
+    smdi = np.asarray(smdi)
+    return smdi
+
