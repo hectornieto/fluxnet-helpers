@@ -2,8 +2,19 @@ import numpy as np
 import pandas as pd
 
 
-def ebc(df):
-    ef_dd = mean_evaporative_fraction(df, days_offset=3)
+def ebc(df, include_ef_correction=False):
+    LE_VARS = ["LE_RES",  # Residual correction to LE
+               "LE_BR",  # Instantaneous Bowen-Ratio correction to LE & H
+               "LE_F_MDS",  # Residual correction to H
+               "LE_CORR"  # FLUXNET2015 BR correction to LE & H
+              ]
+
+    H_VARS = ["H_RES",  # Residual correction to LE
+              "H_BR",  # Instantaneous Bowen-Ratio correction to LE & H
+              "H_F_MDS",  # Residual correction to H
+              "H_CORR"  # FLUXNET2015 BR correction to LE & H
+              ]
+
     closure_error = df['NETRAD'] - (df['G_F_MDS']
                                     + df['H_F_MDS'] + df['LE_F_MDS'])
 
@@ -19,38 +30,20 @@ def ebc(df):
                                                     df["H_F_MDS"],
                                                     df["LE_F_MDS"])
 
-    df["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
-    df["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
-    df["LE_ENS"] = np.nanmean(
-        df[["LE_RES",  # Residual correction to LE
-            "LE_BR",  # Instantaneous Bowen-Ratio correction to LE & H
-            "LE_F_MDS",  # Residual correction to H
-            "LE_EF",  # Average Energy-Fraction correction to LE & H
-            "LE_CORR"  # FLUXNET2015 BR correction to LE & H
-          ]],
-        axis=1)
+    if include_ef_correction:
+        # Average Energy-Fraction correction to LE & H
+        ef_dd = mean_evaporative_fraction(df, days_offset=3)
+        df["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
+        df["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
+        LE_VARS.append("LE_EF")
+        H_VARS.append("H_EF")
 
+    df["LE_ENS"] = np.nanmean(df[LE_VARS], axis=1)
     df["H_ENS"] = df['NETRAD'] - df['G_F_MDS'] - df['LE_ENS']
     df["LE_UNC_RECT"] = unc
     df["H_UNC_RECT"] = unc
-    df["LE_UNC_ENS"] = np.nanstd(
-        df[["LE_RES",  # Residual correction to LE
-            "LE_BR",  # Instantaneous Bowen-Ratio correction to LE & H
-            "LE_F_MDS",  # Residual correction to H
-            "LE_EF",  # Average Energy-Fraction correction to LE & H
-            "LE_CORR"  # FLUXNET2015 BR correction to LE & H
-            ]],
-        axis=1)
-
-    df["H_UNC_ENS"] = np.nanstd(
-        df[["H_RES",  # Residual correction to LE
-            "H_BR",  # Instantaneous Bowen-Ratio correction to LE & H
-            "H_F_MDS",  # Residual correction to H
-            "H_EF",  # Average Energy-Fraction correction to LE & H
-            "H_CORR"  # FLUXNET2015 BR correction to LE & H
-            ]],
-        axis=1)
-
+    df["LE_UNC_ENS"] = np.nanstd(df[LE_VARS], axis=1)
+    df["H_UNC_ENS"] = np.nanstd(df[H_VARS], axis=1)
     df["LE_MIN"] = np.nanmin(df[["LE_RES", "LE_F_MDS"]], axis=1)
     df["LE_MAX"] = np.nanmax(df[["LE_RES", "LE_F_MDS"]], axis=1)
     df["H_MIN"] = np.nanmin(df[["H_RES", "H_F_MDS"]], axis=1)

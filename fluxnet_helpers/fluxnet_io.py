@@ -109,47 +109,45 @@ def swc_daily_table(ec_daily_filename,
 
 def et_daily_table(ec_daily_filename,
                    check_radiation_components=False,
-                   check_ground_heat_flux=True):
+                   check_ground_heat_flux=True,
+                   include_ef_correction=False):
 
+    ET_VARS = ["ET_F_MDS", "ET_RES", "ET_BR", "ET_CORR"]
     ec_df = read_daily_table(
         ec_daily_filename,
         check_radiation_components=check_radiation_components,
         check_ground_heat_flux=check_ground_heat_flux)
 
-    ec_df = ebc.ebc(ec_df)
+    ec_df = ebc.ebc(ec_df, include_ef_correction=include_ef_correction)
 
     ec_df["ET_F_MDS"] = met.flux_2_evaporation(
-        ec_df["LE_F_MDS"], ec_df["TA_F"], 24)
+        ec_df["LE_F_MDS"], ec_df["TA_F"], time_domain=24)
 
     ec_df["ET_RES"] = met.flux_2_evaporation(
-        ec_df["LE_RES"], ec_df["TA_F"], 24)
+        ec_df["LE_RES"], ec_df["TA_F"], time_domain=24)
 
     ec_df["ET_BR"] = met.flux_2_evaporation(
-        ec_df["LE_BR"], ec_df["TA_F"],24)
+        ec_df["LE_BR"], ec_df["TA_F"], time_domain=24)
 
     ec_df["ET_ENS"] = met.flux_2_evaporation(
-        ec_df["LE_ENS"], ec_df["TA_F"],24)
-
-    ec_df["ET_EF"] = met.flux_2_evaporation(
-        ec_df["LE_EF"], ec_df["TA_F"],24)
+        ec_df["LE_ENS"], ec_df["TA_F"], time_domain=24)
 
     ec_df["ET_CORR"] = met.flux_2_evaporation(
-        ec_df["LE_CORR"], ec_df["TA_F"],24)
+        ec_df["LE_CORR"], ec_df["TA_F"], time_domain=24)
 
-    ec_df["ET_UNC_ENS"] = np.nanmean(ec_df[["ET_F_MDS",
-                                            "ET_RES",
-                                            "ET_BR",
-                                            "ET_EF",
-                                            "ET_CORR"]])
+    if include_ef_correction:
+        ec_df["ET_EF"] = met.flux_2_evaporation(
+            ec_df["LE_EF"], ec_df["TA_F"], time_domain=24)
+        ET_VARS.append("ET_EF")
 
-
+    ec_df["ET_UNC_ENS"] = np.nanmean(ec_df[ET_VARS])
 
     ec_df["ET_UNC_RECT"] = 0.5 * np.abs(ec_df["ET_RES"]
                                         - ec_df["ET_F_MDS"]) \
                            / np.sqrt(3)
 
-    ec_df = ec_df[["DATE", "ET_F_MDS", "ET_RES", "ET_BR", "ET_EF",
-                   "ET_CORR", "ET_ENS", "ET_UNC_ENS, ET_UNC_RECT"]]
+    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS, ET_UNC_RECT"]
+    ec_df = ec_df[vars]
 
     return ec_df
 
