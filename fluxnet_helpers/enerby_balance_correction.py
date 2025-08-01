@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import datetime as dt
 
 
 def ebc(df, include_ef_correction=False):
@@ -32,7 +33,7 @@ def ebc(df, include_ef_correction=False):
 
     if include_ef_correction:
         # Average Energy-Fraction correction to LE & H
-        ef_dd = mean_evaporative_fraction(df, days_offset=3)
+        ef_dd = mean_evaporative_fraction(df)
         df["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
         df["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
         LE_VARS.append("LE_EF")
@@ -65,16 +66,41 @@ def bowen_ratio_closure(rn, g, h, le, br_range_exclude=[-1.3, -0.7]):
 
 
 
-def mean_evaporative_fraction(df, days_offset=3):
-    ef_dd = np.full_like(df["LE_F_MDS"], np.nan)
-    for date in np.unique(df["DATE"]):
-        day = df["DATE"] == date
-        date_ini = date - pd.to_timedelta(days_offset, "D")
-        date_end = date + pd.to_timedelta(days_offset, "D")
-        dates = np.logical_and(df["DATE"] >= date_ini, df["DATE"] <= date_end)
-        mean_le = np.nanmean(df.loc[dates, "LE_F_MDS"])
-        mean_h = np.nanmean(df.loc[dates, "H_F_MDS"])
-        ef = mean_le / (mean_le + mean_h)
-        ef_dd[day] = np.clip(ef, 0 , 1)
+def mean_evaporative_fraction(df, days_length=7):
 
+    """
+
+    Parameters
+    ----------
+    df : Pandas DataFrame
+        Input FLUXNET dataframe
+    days_length : int
+        Moving window size in days
+
+    Returns
+    -------
+
+    References
+    ----------
+    .. [Liu2019] Liu, X., Xu, J., Yang, S., & Lv, Y. (2019).
+        Surface Energy Partitioning and Evaporative Fraction in a Water-Saving
+        Irrigated Rice Field.
+        Atmosphere, 10(2), 51.
+        https://doi.org/10.3390/atmos10020051
+    """
+    df = df[["DATE", "LE_F_MDS", "H_F_MDS"]]
+    df["DATE"] = pd.to_datetime(df["DATE"])
+    df_daily = df.groupby("DATE").aggregate(np.nanmean)
+    df_daily = df_daily.rolling(dt.timedelta(days=days_length),
+                                center=True).aggregate(np.nanmean)
+
+    df_daily["EF"] = np.clip(
+        df_daily["LE_F_MDS"] / (df_daily["LE_F_MDS"] + df_daily["H_F_MDS"]),
+        0, 1)
+    df = df.merge(df_daily, left_on="DATE", right_index=True,
+                  suffixes=["", "_DD"])
+    ef_dd = df["EF"].values
     return ef_dd
+
+
+
