@@ -1,4 +1,7 @@
 import numpy as np
+import pandas as pd
+from scipy.stats import fisk, norm
+import datetime as dt
 
 EPSILON = 0.622
 # gas constant for dry air, J/(kg*degK)
@@ -118,7 +121,8 @@ def calc_rho(p, ea, t_a_k):
 
     References
     ----------
-    based on equation (2.6) from Brutsaert (2005): Hydrology - An Introduction (pp 25)."""
+    based on equation (2.6) from Brutsaert (2005): Hydrology -
+    An Introduction (pp 25)."""
 
     # p is multiplied by 100 to convert from mb to Pascals
     rho = ((p * 100.0) / (R_D * t_a_k)) * (1.0 - (1.0 - EPSILON) * ea / p)
@@ -165,4 +169,59 @@ def calc_smdi(sm_arr):
 
     smdi = np.asarray(smdi)
     return smdi
+
+
+def calc_spei(date, rain, et, time_scale_months=1):
+    """
+    Computes the Standardized Precipitation-Evaporation Index
+
+    Parameters
+    ----------
+    date : list or array_like
+        list of datetime objects
+    rain : list or array_like
+        Observed rainfall (mm)
+    et : list or array_like
+        Reference ET (mm)
+    time_scale_months : int
+        SPEI scale in months (1 to 24)
+
+    Returns
+    -------
+    df : DataFrame
+        SPEI dataframe for the given temporal scale
+    """
+
+    df = pd.DataFrame({"DATE": date, "ET": et, "P": rain})
+    df["DATE"] = pd.to_datetime(df["DATE"])
+    df = df.rolling(dt.timedelta(days=time_scale_months * 30),
+                    on="DATE",
+                    min_periods=time_scale_months).sum()
+    df["D"] = df["P"] - df["ET"]
+    df = df.dropna()
+    df["SPEI"] = si_fisk(df["D"].values)
+    return df[["DATE", "SPEI"]]
+
+
+def si_fisk(ts):
+    """
+    Computes the standardized values based on a LogLogistic (Fisk)
+    distribution
+
+    Parameters
+    ----------
+    ts : array_like
+        Input timeseries
+
+    Returns
+    -------
+    si : array_like
+        Output standardized timeseries
+    """
+
+    scale_0 = np.nanstd(ts)
+    loc_0 = np.nanmean(ts)
+    c, loc, scale = fisk.fit(ts, scale=scale_0, loc=loc_0)
+    si = norm.ppf(fisk.cdf(ts, c, loc=loc, scale=scale))
+    return si
 
