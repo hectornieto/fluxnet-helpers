@@ -193,7 +193,7 @@ def calc_spei(date, rain, et, time_scale_months=1):
     """
 
     df = pd.DataFrame({"DATE": date, "ET": et, "P": rain})
-    df["DATE"] = pd.to_datetime(df["DATE"])
+    df.loc[:, "DATE"] = pd.to_datetime(df["DATE"])
     df = df.rolling(dt.timedelta(days=time_scale_months * 30),
                     on="DATE",
                     min_periods=time_scale_months).sum()
@@ -221,7 +221,11 @@ def si_fisk(ts):
 
     scale_0 = np.nanstd(ts)
     loc_0 = np.nanmean(ts)
-    c, loc, scale = fisk.fit(ts, scale=scale_0, loc=loc_0)
-    si = norm.ppf(fisk.cdf(ts, c, loc=loc, scale=scale))
+    valid = np.isfinite(ts)
+    if np.any(valid):
+        c, loc, scale = fisk.fit(ts[valid], scale=scale_0, loc=loc_0)
+        si = norm.ppf(fisk.cdf(ts, c, loc=loc, scale=scale))
+    else:
+        si = np.full_like(ts, np.nan)
     return si
 
