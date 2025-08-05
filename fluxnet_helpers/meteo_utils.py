@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import fisk, norm
 import datetime as dt
+import matplotlib.pyplot as plt
 
 EPSILON = 0.622
 # gas constant for dry air, J/(kg*degK)
@@ -171,7 +172,12 @@ def calc_smdi(sm_arr):
     return smdi
 
 
-def calc_spei(date, rain, et, time_scale_months=1):
+def calc_spei(date,
+              rain,
+              et,
+              time_scale_days=30,
+              min_periods=None,
+              plot_fit=None):
     """
     Computes the Standardized Precipitation-Evaporation Index
 
@@ -183,27 +189,28 @@ def calc_spei(date, rain, et, time_scale_months=1):
         Observed rainfall (mm)
     et : list or array_like
         Reference ET (mm)
-    time_scale_months : int
-        SPEI scale in months (1 to 24)
+    time_scale_days : int
+        SPEI scale in days
 
     Returns
     -------
     df : DataFrame
         SPEI dataframe for the given temporal scale
     """
-
+    if isinstance(min_periods, type(None)):
+        min_periods = time_scale_days
     df = pd.DataFrame({"DATE": date, "ET": et, "P": rain})
     df.loc[:, "DATE"] = pd.to_datetime(df["DATE"])
-    df = df.rolling(dt.timedelta(days=time_scale_months * 30),
+    df = df.rolling(dt.timedelta(days=time_scale_days),
                     on="DATE",
-                    min_periods=time_scale_months).sum()
+                    min_periods=min_periods).sum()
     df["D"] = df["P"] - df["ET"]
     df = df.dropna()
-    df["SPEI"] = si_fisk(df["D"].values)
+    df["SPEI"] = si_fisk(df["D"].values, plot_fit=plot_fit)
     return df[["DATE", "SPEI"]]
 
 
-def si_fisk(ts):
+def si_fisk(ts, plot_fit=None):
     """
     Computes the standardized values based on a LogLogistic (Fisk)
     distribution
@@ -224,7 +231,20 @@ def si_fisk(ts):
     valid = np.isfinite(ts)
     if np.any(valid):
         c, loc, scale = fisk.fit(ts[valid], scale=scale_0, loc=loc_0)
-        si = norm.ppf(fisk.cdf(ts, c, loc=loc, scale=scale))
+        rv = fisk(c, loc=loc, scale=scale)
+        si = norm.ppf(rv.cdf(ts))
+        if plot_fit:
+            plt.hist(ts, bins="auto", density=True,
+                     histtype='stepfilled', alpha=0.2,
+                     label="Histogram")
+
+            x = np.linspace(rv.ppf(0.01), rv.ppf(0.99), 100)
+            plt.plot(x, rv.pdf(x),
+                     'r-', lw=5, alpha=0.6, label='Fisk pdf')
+            plt.legend()
+            plt.savefig(plot_fit)
+            plt.close()
+
     else:
         si = np.full_like(ts, np.nan)
     return si
