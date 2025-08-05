@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 from scipy.stats import fisk, norm
+from scipy.special import gamma
+from scipy.optimize import brentq, minimize_scalar
 import datetime as dt
 import matplotlib.pyplot as plt
 
@@ -226,11 +228,11 @@ def si_fisk(ts, plot_fit=None):
         Output standardized timeseries
     """
 
-    scale_0 = np.nanstd(ts)
-    loc_0 = np.nanmean(ts)
     valid = np.isfinite(ts)
     if np.any(valid):
-        c, loc, scale = fisk.fit(ts[valid], scale=scale_0, loc=loc_0)
+        loc_0, scale_0, shape_0 = unbiased_pwm(ts[valid])
+        c, loc, scale = fisk.fit(ts[valid],
+                                 shape_0, scale=scale_0, loc=loc_0)
         rv = fisk(c, loc=loc, scale=scale)
         si = norm.ppf(rv.cdf(ts))
         if plot_fit:
@@ -248,4 +250,53 @@ def si_fisk(ts, plot_fit=None):
     else:
         si = np.full_like(ts, np.nan)
     return si
+
+def unbiased_pwm(ts):
+    def calculate_pwms(data):
+        """Calculate unbiased PWMs"""
+        data = np.sort(data)
+        n = len(data)
+        i = np.arange(n)
+        # Weights for b1 and b2
+        w1 = i / (n - 1)
+        w2 = i * (i - 1) / ((n - 1) * (n - 2))
+        b0 = np.mean(data)
+        b1 = np.sum(w1 * data) / n
+        b2 = np.sum(w2 * data) / n
+
+        return b0, b1, b2
+
+    def theoretical_tau3(kappa):
+        g1 = gamma(1 + 1 / kappa)
+        g2 = gamma(1 + 2 / kappa)
+        g3 = gamma(1 + 3 / kappa)
+        numerator = g3 - 3 * g2 * g1 + 2 * g1 ** 3
+        denominator = g2 - g1 ** 2
+        return numerator / denominator
+
+    def objective_kappa(kappa, tau3):
+        try:
+            return theoretical_tau3(kappa) - tau3
+        except:
+            return np.inf
+
+    # Calculate PWMs
+    b0, b1, b2 = calculate_pwms(ts)
+    # Convert PWMs to L-moments
+    l1 = b0.copy()
+    l2 = 2 * b1 - b0
+    l3 = 6 * b2 - 6 * b1 + b0
+    # Compute L-moment ratios
+    tau = l2 / l1  # L-CV
+    tau3 = l3 / l2  # L-skewness
+    res = minimize_scalar(objective_kappa,
+                            bounds=(0, 100), args=(tau3))
+    shape = res.x
+    # Estimate scale parameter alpha
+    scale = l2 / (gamma(1 + 1 / shape) * (1 - 2**(-1 / shape)))
+    # Estimate location parameter xi
+    loc = l1 - scale * gamma(1 + 1 / shape)
+
+    return loc, scale, shape
+
 
