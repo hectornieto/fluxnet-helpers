@@ -6,3 +6,7 @@ dependencies:
     - numpy
     - scipy
     - pandas
+    - matplotlib
+    - gdal
+    - proj
+    - pyproj

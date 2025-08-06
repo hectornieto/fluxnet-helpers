@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from . import meteo_utils as met
 from . import enerby_balance_correction as ebc
+from . import drought_indices as di
 
 
 def read_hourly_table(ec_filename,
@@ -97,7 +98,7 @@ def swc_daily_table(ec_daily_filename,
 
     if len(swc_fields) >= 1:
         ec_df["SWC"] = np.nanmean(ec_df[swc_fields], axis=1)
-        ec_df["SMDI"] = met.calc_smdi(ec_df["SWC"].values)
+        ec_df["SMDI"] = di.calc_smdi(ec_df["SWC"].values)
 
     else:
         ec_df["SWC"] = np.nan

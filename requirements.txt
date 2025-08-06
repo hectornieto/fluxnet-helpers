@@ -1,3 +1,7 @@
 numpy >= 1.10
 pandas
 scipy
+matplotlib
+gdal
+proj
+pyproj
