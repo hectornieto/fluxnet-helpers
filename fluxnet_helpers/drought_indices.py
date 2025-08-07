@@ -243,3 +243,54 @@ def set_drought_phases(sdi):
     return sdi_class
 
 
+def drought_propagation_framework(spei, sdmi):
+    """
+
+    Parameters
+    ----------
+    sdi : array_like
+        Standardized Drought Index
+
+    Returns
+    -------
+    drought_phase : array_like
+        Drought classification based on sdi ranges:
+        wet conditions -> -1
+        normal conditions -> 0
+        mild drought -> 1
+        severe drought -> 2
+
+    References
+    ----------
+    .. [Li2025] Li, F., Q. Xin, C. Yi, et al. 2025.
+        Limited Regulation of Canopy Water Use Efficiency by
+        Stomatal Behavior Under Drought Propagation.
+        Global Change Biology 31, no. 7: e70381.
+        https://doi.org/10.1111/gcb.70381
+    """
+
+    spei_class = set_drought_phases(spei)
+    sdmi_class = set_drought_phases(sdmi)
+    drought_phase = np.full_like(spei_class, np.nan, dtype=float)
+    case = np.logical_or(spei_class == WET, sdmi_class == WET)
+    drought_phase[case] = 0
+    case = np.logical_and(spei_class == NORMAL, sdmi_class == NORMAL)
+    drought_phase[case] = 1
+    case = np.logical_and(spei_class == MILD, sdmi_class == NORMAL)
+    drought_phase[case] = 2
+    case = np.logical_and(spei_class == MILD, sdmi_class == MILD)
+    drought_phase[case] = 3
+    case = np.logical_and(spei_class == SEVERE, sdmi_class == MILD)
+    drought_phase[case] = 4
+    case = np.logical_and(spei_class == SEVERE, sdmi_class == SEVERE)
+    drought_phase[case] = 5
+    case = np.logical_and(spei_class == MILD, sdmi_class == SEVERE)
+    drought_phase[case] = 6
+    #TODO: Need to figure out how to separate phase 3 from 7
+    # case = np.logical_and(spei_class == MILD, sdmi_class == MILD)
+    # drought_phase[case] = 7
+    case = np.logical_and(spei_class == NORMAL, sdmi_class == MILD)
+    drought_phase[case] = 8
+
+    return drought_phase
+
