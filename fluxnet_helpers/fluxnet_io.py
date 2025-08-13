@@ -20,9 +20,9 @@ def read_hourly_table(ec_filename,
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
             print(f"No FLUXNET net radiation components, skipping site")
             return None
-        else:
-            ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
-                              - (ec_df["SW_OUT"] + ec_df["LW_OUT"])
+
+        ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
+                          - (ec_df["SW_OUT"] + ec_df["LW_OUT"])
 
     if check_ground_heat_flux:
         if "G_F_MDS" not in columns:
@@ -62,9 +62,9 @@ def read_daily_table(ec_filename,
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
             print(f"No FLUXNET net radiation components, skipping site")
             return None
-        else:
-            ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
-                              - (ec_df["SW_OUT"] + ec_df["LW_OUT"])
+
+        ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
+                          - (ec_df["SW_OUT"] + ec_df["LW_OUT"])
 
     if check_ground_heat_flux:
         if "G_F_MDS" not in columns:
@@ -147,7 +147,7 @@ def et_daily_table(ec_daily_filename,
                                         - ec_df["ET_F_MDS"]) \
                            / np.sqrt(3)
 
-    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS, ET_UNC_RECT"]
+    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS", "ET_UNC_RECT"]
     ec_df = ec_df[vars]
 
     return ec_df
