@@ -183,9 +183,10 @@ def calc_mo_length(ustar, t_a_k, rho, c_p, h, le):
     lambda_ = calc_lambda(t_a_k)  # in J kg-1
     evap = le / lambda_
     # Virtual sensible heat flux
-    h_v = H + (0.61 * t_a_k * c_p * evap)
+    h_v = h + (0.61 * t_a_k * c_p * evap)
     l_mo = np.full_like(ustar, np.inf)
     i = h_v != 0
     l_const = np.asarray(KARMAN * GRAVITY / t_a_k)
     l_mo[i] = -ustar[i]**3 / (l_const[i] * (h_v[i] / (rho[i] * c_p[i])))
     return l_mo
+
