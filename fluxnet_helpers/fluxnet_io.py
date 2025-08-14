@@ -141,13 +141,15 @@ def et_daily_table(ec_daily_filename,
             ec_df["LE_EF"], ec_df["TA_F"], time_domain=24)
         ET_VARS.append("ET_EF")
 
-    ec_df["ET_UNC_ENS"] = np.nanmean(ec_df[ET_VARS])
-
-    ec_df["ET_UNC_RECT"] = 0.5 * np.abs(ec_df["ET_RES"]
-                                        - ec_df["ET_F_MDS"]) \
+    ec_df["ET_MIN"] = np.nanmin(ec_df[ET_VARS], axis=1)
+    ec_df["ET_MAX"] = np.nanmax(ec_df[ET_VARS], axis=1)
+    ec_df["ET_UNC_ENS"] = np.nanstd(ec_df[ET_VARS], axis=1)
+    ec_df["ET_UNC_RECT"] = 0.5 * np.abs(ec_df["ET_MAX"]
+                                        - ec_df["ET_MIN"]) \
                            / np.sqrt(3)
 
-    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS", "ET_UNC_RECT"]
+    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS",
+                                 "ET_MIN", "ET_MAX", "ET_UNC_RECT"]
     ec_df = ec_df[vars]
 
     return ec_df
