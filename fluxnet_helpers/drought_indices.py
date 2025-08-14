@@ -243,13 +243,17 @@ def set_drought_phases(sdi):
     return sdi_class
 
 
-def drought_propagation_framework(spei, sdmi):
+def drought_propagation_framework(spei, sdmi, min_duration=14):
     """
 
     Parameters
     ----------
-    sdi : array_like
-        Standardized Drought Index
+    spei : array_like
+        Standardized Precipitation-Evaporation Index
+    sdmi : array_like
+        Standardized Drought Moisture Index
+    min_duration : int
+        Expected minimum duration for each phase, default=14 days
 
     Returns
     -------
@@ -269,6 +273,40 @@ def drought_propagation_framework(spei, sdmi):
         https://doi.org/10.1111/gcb.70381
     """
 
+    def merge_phases(phases, min_duration):
+        df = pd.DataFrame(phases, columns=["phase"])
+        while True:
+            df['phase_change'] = (df['phase'] != df['phase'].shift()).cumsum()
+            length_df = df.groupby(
+                ['phase', 'phase_change']).size().reset_index(name='length')
+            length_df = length_df.loc[length_df["length"] < min_duration]
+
+            if len(length_df) > 0:
+                for id, row in length_df.iterrows():
+                    phase_change = row["phase_change"]
+                    prev = df["phase_change"] == phase_change - 1
+                    if np.any(prev):
+                        prev_phase = df.loc[prev, "phase"].iloc[0]
+                    else:
+                        prev_phase = row["phase_change"] - 1
+                    next = df["phase_change"] == phase_change + 1
+                    if np.any(next):
+                        next_phase = df.loc[next, "phase"].iloc[0]
+                    else:
+                        next_phase = row["phase_change"] + 1
+                    case = df["phase_change"] == phase_change
+                    if row["phase"] <= 5:
+                        df.loc[case, "phase"] = prev_phase
+                    elif row["phase"] < 0 or row["phase"] >= 8:
+                        df.loc[case, "phase"] = 0
+                    else:
+                        df.loc[case, "phase"] = next_phase
+            else:
+                break
+
+        return df["phase"].values
+
+
     spei_class = set_drought_phases(spei)
     sdmi_class = set_drought_phases(sdmi)
     drought_phase = np.full_like(spei_class, np.nan, dtype=float)
@@ -286,11 +324,22 @@ def drought_propagation_framework(spei, sdmi):
     drought_phase[case] = 5
     case = np.logical_and(spei_class == MILD, sdmi_class == SEVERE)
     drought_phase[case] = 6
-    #TODO: Need to figure out how to separate phase 3 from 7
-    # case = np.logical_and(spei_class == MILD, sdmi_class == MILD)
-    # drought_phase[case] = 7
     case = np.logical_and(spei_class == NORMAL, sdmi_class == MILD)
     drought_phase[case] = 8
+    # Fill the remaining cases with the previous phase
+    drought_phase = pd.Series(drought_phase).fillna(method="bfill").values
+    # Separate phase 3 from 7 based on the timeseries development
+    df = pd.DataFrame(drought_phase, columns=["phase"])
+    while True:
+        # Find cases where phase 3 is preceded by a larger phase
+        diff = (df['phase'] - df['phase'].shift())
+        case = np.logical_and(drought_phase == 3, diff < 0)
+        if np.sum(case) > 0:
+            drought_phase[case] = 7
+        else:
+            break
 
+    # Eliminate phases with
+    drought_phase = merge_phases(drought_phase, min_duration)
     return drought_phase
 
