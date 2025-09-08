@@ -1,4 +1,4 @@
-name: pyTSEB
+name: fluxnet
 channels:
     - conda-forge
 dependencies:
