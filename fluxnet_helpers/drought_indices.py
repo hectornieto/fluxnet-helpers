@@ -280,20 +280,26 @@ def drought_propagation_framework(spei, sdmi, min_duration=14):
             length_df = df.groupby(
                 ['phase', 'phase_change']).size().reset_index(name='length')
             length_df = length_df.loc[length_df["length"] < min_duration]
-
+            last_phase = df['phase_change'].max()
             if len(length_df) > 0:
                 for id, row in length_df.iterrows():
                     phase_change = row["phase_change"]
-                    prev = df["phase_change"] == phase_change - 1
+                    if phase_change == 1:
+                        prev = df["phase_change"] == phase_change + 1
+                    else:
+                        prev = df["phase_change"] == phase_change - 1
                     if np.any(prev):
                         prev_phase = df.loc[prev, "phase"].iloc[0]
                     else:
-                        prev_phase = row["phase_change"] - 1
-                    next = df["phase_change"] == phase_change + 1
+                        prev_phase = max(row["phase"] - 1, 0)
+                    if phase_change == last_phase:
+                        next = df["phase_change"] == phase_change - 1
+                    else:
+                        next = df["phase_change"] == phase_change + 1
                     if np.any(next):
                         next_phase = df.loc[next, "phase"].iloc[0]
                     else:
-                        next_phase = row["phase_change"] + 1
+                        next_phase = min(row["phase"] + 1, 8)
                     case = df["phase_change"] == phase_change
                     if row["phase"] <= 5:
                         df.loc[case, "phase"] = prev_phase
@@ -327,8 +333,8 @@ def drought_propagation_framework(spei, sdmi, min_duration=14):
     case = np.logical_and(spei_class == NORMAL, sdmi_class == MILD)
     drought_phase[case] = 8
     # Fill the remaining cases with the previous phase
-    drought_phase = pd.Series(drought_phase).fillna(method="bfill").values
-    # Separate phase 3 from 7 based on the timeseries development
+    drought_phase = pd.Series(drought_phase).ffill().bfill().values
+    print("Separate phase 3 from 7 based on the timeseries development")
     df = pd.DataFrame(drought_phase, columns=["phase"])
     while True:
         # Find cases where phase 3 is preceded by a larger phase
@@ -339,7 +345,7 @@ def drought_propagation_framework(spei, sdmi, min_duration=14):
         else:
             break
 
-    # Eliminate phases with
+    print(f"Eliminate phases with less than {min_duration} consecutive days")
     drought_phase = merge_phases(drought_phase, min_duration)
     return drought_phase
 
