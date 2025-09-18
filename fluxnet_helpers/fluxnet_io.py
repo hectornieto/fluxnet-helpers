@@ -44,6 +44,11 @@ def read_hourly_table(ec_filename,
         + 0.5 * ec_df["TIMESTAMP_END"].astype(int))
 
     ec_df["DATE"] = ec_df["TIMESTAMP"].dt.date
+    ec_df["ALL_EB"] = np.logical_and.reduce((np.isfinite(ec_df["NETRAD"]),
+                                             np.isfinite(ec_df["G_F_MDS"]),
+                                             np.isfinite(ec_df["LE_F_MDS"]),
+                                             np.isfinite(ec_df["H_F_MDS"]),
+                                             ))
 
     return ec_df
 
@@ -80,6 +85,11 @@ def read_daily_table(ec_filename,
                                               format="%Y%m%d")
 
     ec_df["DATE"] = ec_df["TIMESTAMP"].dt.date
+    ec_df["ALL_EB"] = np.logical_and.reduce((np.isfinite(ec_df["NETRAD"]),
+                                         np.isfinite(ec_df["G_F_MDS"]),
+                                         np.isfinite(ec_df["LE_F_MDS"]),
+                                         np.isfinite(ec_df["H_F_MDS"]),
+                                         ))
 
     return ec_df
 
@@ -148,7 +158,7 @@ def et_daily_table(ec_daily_filename,
                                         - ec_df["ET_MIN"]) \
                            / np.sqrt(3)
 
-    vars = ["DATE"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS",
+    vars = ["DATE", "ALL_EB"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS",
                                  "ET_MIN", "ET_MAX", "ET_UNC_RECT"]
     ec_df = ec_df[vars]
 
