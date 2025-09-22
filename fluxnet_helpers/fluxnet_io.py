@@ -153,13 +153,17 @@ def et_daily_table(ec_daily_filename,
 
     ec_df["ET_MIN"] = np.nanmin(ec_df[ET_VARS], axis=1)
     ec_df["ET_MAX"] = np.nanmax(ec_df[ET_VARS], axis=1)
-    ec_df["ET_UNC_ENS"] = np.nanstd(ec_df[ET_VARS], axis=1)
-    ec_df["ET_UNC_RECT"] = 0.5 * np.abs(ec_df["ET_MAX"]
+    ec_df["ET_ENS_UNC"] = np.nanstd(ec_df[ET_VARS], axis=1)
+    ec_df["ET_RECTUNC"] = 0.5 * np.abs(ec_df["ET_MAX"]
                                         - ec_df["ET_MIN"]) \
                            / np.sqrt(3)
 
-    vars = ["DATE", "ALL_EB"] + ET_VARS + ["ET_ENS", "ET_UNC_ENS",
-                                 "ET_MIN", "ET_MAX", "ET_UNC_RECT"]
+    ec_df["ET_CORR_JOINTUNC"] = met.flux_2_evaporation(
+        ec_df["LE_CORR_JOINTUNC"], ec_df["TA_F"], time_domain=24)
+
+    vars = ["DATE", "ALL_EB"] + ET_VARS + ["ET_ENS", "ET_ENS_UNC",
+                                 "ET_MIN", "ET_MAX", "ET_RECTUNC",
+                                 "ET_CORR_JOINTUNC"]
     ec_df = ec_df[vars]
 
     return ec_df

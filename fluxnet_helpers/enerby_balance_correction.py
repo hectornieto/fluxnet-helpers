@@ -41,10 +41,10 @@ def ebc(df, include_ef_correction=False):
 
     df["LE_ENS"] = np.nanmean(df[LE_VARS], axis=1)
     df["H_ENS"] = df['NETRAD'] - df['G_F_MDS'] - df['LE_ENS']
-    df["LE_UNC_RECT"] = unc
-    df["H_UNC_RECT"] = unc
-    df["LE_UNC_ENS"] = np.nanstd(df[LE_VARS], axis=1)
-    df["H_UNC_ENS"] = np.nanstd(df[H_VARS], axis=1)
+    df["LE_RECTUNC"] = unc
+    df["H_RECTUNC"] = unc
+    df["LE_ENS_UNC"] = np.nanstd(df[LE_VARS], axis=1)
+    df["H_ENS_UNC"] = np.nanstd(df[H_VARS], axis=1)
     df["LE_MIN"] = np.nanmin(df[["LE_RES", "LE_F_MDS"]], axis=1)
     df["LE_MAX"] = np.nanmax(df[["LE_RES", "LE_F_MDS"]], axis=1)
     df["H_MIN"] = np.nanmin(df[["H_RES", "H_F_MDS"]], axis=1)
