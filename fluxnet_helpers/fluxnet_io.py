@@ -123,7 +123,7 @@ def et_daily_table(ec_daily_filename,
                    check_ground_heat_flux=True,
                    include_ef_correction=False):
 
-    ET_VARS = ["ET_F_MDS", "ET_RES", "ET_BR", "ET_CORR"]
+    ET_VARS = ["ET_F_MDS", "ET_RES", "ET_BR", "ET_CORR", "ET_CORR_JOINTUNC"]
     ec_df = read_daily_table(
         ec_daily_filename,
         check_radiation_components=check_radiation_components,
@@ -145,6 +145,9 @@ def et_daily_table(ec_daily_filename,
 
     ec_df["ET_CORR"] = met.flux_2_evaporation(
         ec_df["LE_CORR"], ec_df["TA_F"], time_domain=24)
+
+    ec_df["ET_CORR_JOINTUNC"] = met.flux_2_evaporation(
+        ec_df["LE_CORR_JOINTUNC"], ec_df["TA_F"], time_domain=24)
 
     if include_ef_correction:
         ec_df["ET_EF"] = met.flux_2_evaporation(
