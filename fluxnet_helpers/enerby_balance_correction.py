@@ -7,13 +7,13 @@ def ebc(df, include_ef_correction=False):
     LE_VARS = ["LE_RES",  # Residual correction to LE
                "LE_BR",  # Instantaneous Bowen-Ratio correction to LE & H
                "LE_F_MDS",  # Residual correction to H
-               "LE_CORR"  # FLUXNET2015 BR correction to LE & H
+               "LE_CORR"  # FLUXNET2015 EBR correction to LE & H
               ]
 
     H_VARS = ["H_RES",  # Residual correction to LE
               "H_BR",  # Instantaneous Bowen-Ratio correction to LE & H
               "H_F_MDS",  # Residual correction to H
-              "H_CORR"  # FLUXNET2015 BR correction to LE & H
+              "H_CORR"  # FLUXNET2015 EBR correction to LE & H
               ]
 
     closure_error = df['NETRAD'] - (df['G_F_MDS']
