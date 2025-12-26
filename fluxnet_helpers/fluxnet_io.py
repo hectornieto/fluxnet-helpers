@@ -14,6 +14,10 @@ def read_hourly_table(ec_filename,
     if len(ec_df) == 0:
         print(f"No valid FLUXNET data, skipping site")
         return None
+
+    if "NETRAD" not in columns:
+        print(f"NETRAD field missing, checking for radiation components")
+        check_radiation_components=True
     
     if check_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
@@ -61,6 +65,10 @@ def read_daily_table(ec_filename,
     if len(ec_df) == 0:
         print(f"No valid FLUXNET data, skipping site")
         return None
+
+    if "NETRAD" not in columns:
+        print(f"NETRAD field missing, checking for radiation components")
+        check_radiation_components=True
 
     if check_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
