@@ -40,7 +40,7 @@ def ebc(df, include_ef_correction=False):
         H_VARS.append("H_EF")
 
     df["LE_ENS"] = np.nanmean(df[LE_VARS], axis=1)
-    df["H_ENS"] = df['NETRAD'] - df['G_F_MDS'] - df['LE_ENS']
+    df["H_ENS"] = np.nanmean(df[H_VARS], axis=1)
     df["LE_RECTUNC"] = unc
     df["H_RECTUNC"] = unc
     df["LE_ENS_UNC"] = np.nanstd(df[LE_VARS], axis=1)
