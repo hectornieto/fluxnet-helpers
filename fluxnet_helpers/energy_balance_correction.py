@@ -24,32 +24,33 @@ def ebc(df, include_ef_correction=False):
     # i.e. a rectangular or uniform distribution.
     # The standard uncertainty for a rectangular distribution is then
     unc = 0.5 * np.abs(closure_error) / np.sqrt(3)
-    df["LE_RES"] = df['NETRAD'] - df['G_F_MDS'] - df['H_F_MDS']
-    df["H_RES"] = df['NETRAD'] - df['G_F_MDS'] - df['LE_F_MDS']
-    [df["LE_BR"], df["H_BR"]] = bowen_ratio_closure(df["NETRAD"],
-                                                    df["G_F_MDS"],
-                                                    df["H_F_MDS"],
-                                                    df["LE_F_MDS"])
+    new_cols = {}
+    new_cols["LE_RES"] = df['NETRAD'] - df['G_F_MDS'] - df['H_F_MDS']
+    new_cols["H_RES"] = df['NETRAD'] - df['G_F_MDS'] - df['LE_F_MDS']
+    [new_cols["LE_BR"], new_cols["H_BR"]] = bowen_ratio_closure(
+        df["NETRAD"], df["G_F_MDS"], df["H_F_MDS"], df["LE_F_MDS"])
 
     if include_ef_correction:
         # Average Energy-Fraction correction to LE & H
         ef_dd = mean_evaporative_fraction(df)
-        df["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
-        df["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
+        new_cols["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
+        new_cols["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
         LE_VARS.append("LE_EF")
         H_VARS.append("H_EF")
 
-    df["LE_ENS"] = np.nanmean(df[LE_VARS], axis=1)
-    df["H_ENS"] = np.nanmean(df[H_VARS], axis=1)
-    df["LE_RECTUNC"] = unc
-    df["H_RECTUNC"] = unc
-    df["LE_ENS_UNC"] = np.nanstd(df[LE_VARS], axis=1)
-    df["H_ENS_UNC"] = np.nanstd(df[H_VARS], axis=1)
-    df["LE_MIN"] = np.nanmin(df[["LE_RES", "LE_F_MDS"]], axis=1)
-    df["LE_MAX"] = np.nanmax(df[["LE_RES", "LE_F_MDS"]], axis=1)
-    df["H_MIN"] = np.nanmin(df[["H_RES", "H_F_MDS"]], axis=1)
-    df["H_MAX"] = np.nanmax(df[["H_RES", "H_F_MDS"]], axis=1)
-
+    df = pd.concat([df, pd.DataFrame(new_cols)], axis=1)
+    new_cols = {}
+    new_cols["LE_ENS"] = np.nanmean(df[LE_VARS], axis=1)
+    new_cols["H_ENS"] = np.nanmean(df[H_VARS], axis=1)
+    new_cols["LE_RECTUNC"] = unc
+    new_cols["H_RECTUNC"] = unc
+    new_cols["LE_ENS_UNC"] = np.nanstd(df[LE_VARS], axis=1)
+    new_cols["H_ENS_UNC"] = np.nanstd(df[H_VARS], axis=1)
+    new_cols["LE_MIN"] = np.nanmin(df[["LE_RES", "LE_F_MDS"]], axis=1)
+    new_cols["LE_MAX"] = np.nanmax(df[["LE_RES", "LE_F_MDS"]], axis=1)
+    new_cols["H_MIN"] = np.nanmin(df[["H_RES", "H_F_MDS"]], axis=1)
+    new_cols["H_MAX"] = np.nanmax(df[["H_RES", "H_F_MDS"]], axis=1)
+    df = pd.concat([df, pd.DataFrame(new_cols)], axis=1)
     return df
 
 
