@@ -183,8 +183,8 @@ def et_daily_table(ec_daily_filename,
 
     ec_df = pd.concat([ec_df, pd.DataFrame(new_cols)], axis=1)
     new_cols = {}
-    new_cols["ET_MIN"] = np.nanmin(ec_df[ET_VARS], axis=1)
-    new_cols["ET_MAX"] = np.nanmax(ec_df[ET_VARS], axis=1)
+    new_cols["ET_MIN"] = np.nanmin(ec_df[["ET_F_MDS", "ET_RES"]], axis=1)
+    new_cols["ET_MAX"] = np.nanmax(ec_df[["ET_F_MDS", "ET_RES"]], axis=1)
     new_cols["ET_ENS_UNC"] = np.nanstd(ec_df[ET_VARS], axis=1)
     new_cols["ET_RECTUNC"] = 0.5 * np.abs(new_cols["ET_MAX"]
                                         - new_cols["ET_MIN"]) \
