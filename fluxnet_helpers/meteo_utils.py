@@ -1,12 +1,17 @@
 import numpy as np
 
 EPSILON = 0.622
+# specific heat of dry air and of water vapour at constant pressure (J kg-1 K-1)
+C_PD = 1003.5
+C_PV = 1865.0
 # gas constant for dry air, J/(kg*degK)
 R_D = 287.04
 # acceleration of gravity (m s-2)
 GRAVITY = 9.8
 # von Karman's constant
 KARMAN = 0.41
+# universal gas constant (J mol-1 K-1)
+R_GAS = 8.31451
 
 def calc_vapor_pressure(t_k):
     """Calculate the saturation water vapour pressure.
@@ -190,3 +195,77 @@ def calc_mo_length(ustar, t_a_k, rho, c_p, h, le):
     l_mo[i] = -ustar[i]**3 / (l_const[i] * (h_v[i] / (rho[i] * c_p[i])))
     return l_mo
 
+
+
+def calc_c_p(p, ea):
+    ''' Calculates the heat capacity of air at constant pressure.
+
+    Parameters
+    ----------
+    p : float
+        total air pressure (dry air + water vapour) (mb).
+    ea : float
+        water vapor pressure at reference height above canopy (mb).
+
+    Returns
+    -------
+    c_p : heat capacity of (moist) air at constant pressure (J kg-1 K-1).
+
+    References
+    ----------
+    based on equation (6.1) from Maarten Ambaum (2010):
+    Thermal Physics of the Atmosphere (pp 109).'''
+
+    # first calculate specific humidity, rearanged eq (5.22) from Maarten
+    # Ambaum (2010), (pp 100)
+    q = EPSILON * ea / (p + (EPSILON - 1.0) * ea)
+    # then the heat capacity of (moist) air
+    c_p = (1.0 - q) * C_PD + q * C_PV
+    return np.asarray(c_p)
+
+
+def calc_delta_vapor_pressure(t_a_k):
+    """Calculate the slope of saturation water vapour pressure.
+
+    Parameters
+    ----------
+    t_a_k : float
+        temperature (K).
+
+    Returns
+    -------
+    s : float
+        slope of the saturation water vapour pressure (kPa K-1)
+    """
+
+    t_c = t_a_k - 273.15
+    s = 4098.0 * (0.6108 * np.exp(17.27 * t_c / (t_c + 237.3))) / ((t_c + 237.3)**2)
+    return np.asarray(s)
+
+
+
+def mol_to_ms(g_mol, ta, pa):
+    """
+    mol_to_ms(G_mol, TA, PA)
+
+    Convert a conductance in mol m-2 s-1 to m s-1.
+
+    G_ms  = G_mol * (Rgas * TA) / (PA)
+
+    Parameters
+    ----------
+    g_mol : list or list like
+        Conductance (mol m-2 s-1)
+    ta : list or list like
+        Air temperature (K)
+    pa : list or list like
+        Atmospheric pressure (hPa)
+
+    Returns
+    -------
+    g_ms : list or list like
+        Conductance (m s-1)
+    """
+    pa = pa * 100  # To Pascal
+    g_ms = g_mol * (R_GAS * ta) / pa
+    return g_ms
