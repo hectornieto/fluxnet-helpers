@@ -34,7 +34,7 @@ def ebc(df, include_ef_correction=False):
         # Average Energy-Fraction correction to LE & H
         ef_dd = mean_evaporative_fraction(df)
         new_cols["LE_EF"] = df['LE_F_MDS'] + closure_error * ef_dd
-        new_cols["H_EF"] = df['LE_F_MDS'] + closure_error * (1 - ef_dd)
+        new_cols["H_EF"] = df['H_F_MDS'] + closure_error * (1 - ef_dd)
         LE_VARS.append("LE_EF")
         H_VARS.append("H_EF")
 
