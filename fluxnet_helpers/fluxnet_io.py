@@ -6,7 +6,7 @@ from . import drought_indices as di
 
 
 def read_hourly_table(ec_filename,
-                      check_radiation_components=True,
+                      use_radiation_components=False,
                       check_ground_heat_flux=True):
 
     ec_df = pd.read_csv(ec_filename, sep=',', na_values=-9999)
@@ -17,9 +17,9 @@ def read_hourly_table(ec_filename,
 
     if "NETRAD" not in columns:
         print(f"NETRAD field missing, checking for radiation components")
-        check_radiation_components=True
+        use_radiation_components=True
 
-    if check_radiation_components:
+    if use_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
             print(f"No FLUXNET net radiation components")
@@ -63,7 +63,7 @@ def read_hourly_table(ec_filename,
 
 
 def read_daily_table(ec_filename,
-                     check_radiation_components=False,
+                     use_radiation_components=False,
                      check_ground_heat_flux=True):
     ec_df = pd.read_csv(ec_filename, sep=',', na_values=-9999)
     columns = list(ec_df.columns)
@@ -73,9 +73,9 @@ def read_daily_table(ec_filename,
 
     if "NETRAD" not in columns:
         print(f"NETRAD field missing, checking for radiation components")
-        check_radiation_components=True
+        use_radiation_components=True
 
-    if check_radiation_components:
+    if use_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
             print(f"No FLUXNET net radiation components")
@@ -112,12 +112,12 @@ def read_daily_table(ec_filename,
 
 
 def swc_daily_table(ec_daily_filename,
-                    check_radiation_components=False,
+                    use_radiation_components=False,
                     check_ground_heat_flux=True):
 
     ec_df = read_daily_table(
         ec_daily_filename,
-        check_radiation_components=check_radiation_components,
+        use_radiation_components=use_radiation_components,
         check_ground_heat_flux=check_ground_heat_flux)
 
     swc_fields = [i for i in ec_df.columns
@@ -125,7 +125,7 @@ def swc_daily_table(ec_daily_filename,
     new_cols = {}
     if len(swc_fields) >= 1:
         new_cols["SWC"] = np.nanmean(ec_df[swc_fields], axis=1)
-        new_cols["SMDI"] = di.calc_smdi(ec_df["SWC"].values)
+        new_cols["SMDI"] = di.calc_smdi(new_cols["SWC"])
 
     else:
         new_cols["SWC"] = np.full(len(ec_df), np.nan)
@@ -137,44 +137,43 @@ def swc_daily_table(ec_daily_filename,
 
 
 def et_daily_table(ec_daily_filename,
-                   check_radiation_components=False,
+                   use_radiation_components=False,
                    check_ground_heat_flux=True,
                    include_ef_correction=False):
 
-    ET_VARS = ["ET_F_MDS", "ET_RES", "ET_BR", "ET_CORR", "ET_CORR_JOINTUNC"]
+    # ET estimates (members of the ensemble) ...
+    ET_VARS = ["ET_F_MDS", "ET_RES", "ET_BR", "ET_CORR"]
+    # ... and ET uncertainties, which are not ensemble members
+    ET_UNC_VARS = ["ET_CORR_JOINTUNC", "ET_RANDUNC"]
+    ET_DERIVED = ["ET_ENS", "ET_ENS_UNC", "ET_MIN", "ET_MAX", "ET_RECTUNC"]
+
     ec_df = read_daily_table(
         ec_daily_filename,
-        check_radiation_components=check_radiation_components,
+        use_radiation_components=use_radiation_components,
         check_ground_heat_flux=check_ground_heat_flux)
 
     if "NETRAD" not in ec_df.columns or "G_F_MDS" not in ec_df.columns:
         print("Energy Balance Closure not possible to compute")
-        for var in ["ET_RES", "ET_BR", "ET_ENS", "ET_ENS_UNC",
-             "ET_MIN", "ET_MAX", "ET_RECTUNC", "ET_CORR_JOINTUNC"]:
-            ec_df.loc[:, var ] = np.nan
-
-        return ec_df
+        ec_df = ec_df.copy()
+        for var in ET_VARS + ET_UNC_VARS + ET_DERIVED:
+            ec_df[var] = np.nan
+        if include_ef_correction:
+            ec_df["ET_EF"] = np.nan
+        out_vars = ["DATE", "ALL_EB"] + ET_VARS \
+            + (["ET_EF"] if include_ef_correction else []) \
+            + ET_UNC_VARS + ET_DERIVED
+        return ec_df[out_vars]
 
     ec_df = ebc.ebc(ec_df, include_ef_correction=include_ef_correction)
 
     new_cols = {}
-    new_cols["ET_F_MDS"] = met.flux_2_evaporation(
-        ec_df["LE_F_MDS"], ec_df["TA_F"], time_domain=24)
-
-    new_cols["ET_RES"] = met.flux_2_evaporation(
-        ec_df["LE_RES"], ec_df["TA_F"], time_domain=24)
-
-    new_cols["ET_BR"] = met.flux_2_evaporation(
-        ec_df["LE_BR"], ec_df["TA_F"], time_domain=24)
-
-    new_cols["ET_ENS"] = met.flux_2_evaporation(
-        ec_df["LE_ENS"], ec_df["TA_F"], time_domain=24)
-
-    new_cols["ET_CORR"] = met.flux_2_evaporation(
-        ec_df["LE_CORR"], ec_df["TA_F"], time_domain=24)
-
-    new_cols["ET_CORR_JOINTUNC"] = met.flux_2_evaporation(
-        ec_df["LE_CORR_JOINTUNC"], ec_df["TA_F"], time_domain=24)
+    for et_var, le_var in (("ET_F_MDS", "LE_F_MDS"), ("ET_RES", "LE_RES"),
+                           ("ET_BR", "LE_BR"), ("ET_ENS", "LE_ENS"),
+                           ("ET_CORR", "LE_CORR"),
+                           ("ET_CORR_JOINTUNC", "LE_CORR_JOINTUNC"),
+                           ("ET_RANDUNC", "LE_RANDUNC")):
+        new_cols[et_var] = met.flux_2_evaporation(
+            ec_df[le_var], ec_df["TA_F"], time_domain=24)
 
     if include_ef_correction:
         new_cols["ET_EF"] = met.flux_2_evaporation(
@@ -187,17 +186,9 @@ def et_daily_table(ec_daily_filename,
     new_cols["ET_MAX"] = np.nanmax(ec_df[["ET_F_MDS", "ET_RES"]], axis=1)
     new_cols["ET_ENS_UNC"] = np.nanstd(ec_df[ET_VARS], axis=1)
     new_cols["ET_RECTUNC"] = 0.5 * np.abs(new_cols["ET_MAX"]
-                                        - new_cols["ET_MIN"]) \
-                           / np.sqrt(3)
-
-    new_cols["ET_CORR_JOINTUNC"] = met.flux_2_evaporation(
-        ec_df["LE_CORR_JOINTUNC"], ec_df["TA_F"], time_domain=24)
+                                          - new_cols["ET_MIN"]) \
+        / np.sqrt(3)
 
     ec_df = pd.concat([ec_df, pd.DataFrame(new_cols)], axis=1)
-    vars = ["DATE", "ALL_EB"] + ET_VARS + ["ET_ENS", "ET_ENS_UNC",
-                                 "ET_MIN", "ET_MAX", "ET_RECTUNC",
-                                 "ET_CORR_JOINTUNC"]
-    ec_df = ec_df[vars]
-
-    return ec_df
-
+    out_vars = ["DATE", "ALL_EB"] + ET_VARS + ET_UNC_VARS + ET_DERIVED
+    return ec_df[out_vars]
