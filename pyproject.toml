@@ -1,6 +1,6 @@
 
 [build-system]
-requires = ["setuptools>=61.0", "wheel"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,6 +13,17 @@ authors = [
 
 maintainers = [
     { name = "Héctor Nieto", email = "hector.nieto@csic.es" },
+]
+
+dependencies = [
+	"numpy",
+    "pandas",
+    "scipy",
+    "matplotlib",
+    "gdal",
+    "proj",
+    "pyproj",
+    "model_evaluation@git+https://github.com/hectornieto/model_evaluation"
 ]
 
 keywords = ['Eddy Covariance',
@@ -36,8 +47,8 @@ readme = "README.md"
 requires-python = ">=3.6"
 
 [project.urls]
-Homepage = "https://github.com/hectornieto/fluxnet_helpers"
+Homepage = "https://github.com/hectornieto/fluxnet-helpers"
 
-[tool.setuptools]
-packages = ["fluxnet_helpers"]
+[tool.setuptools.packages.find]
+include = ["fluxnet_helpers*"]
 

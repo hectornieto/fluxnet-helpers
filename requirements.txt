@@ -5,3 +5,4 @@ matplotlib
 gdal
 proj
 pyproj
+model_evaluation@git+https://github.com/hectornieto/model_evaluation

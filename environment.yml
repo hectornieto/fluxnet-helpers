@@ -10,3 +10,6 @@ dependencies:
     - gdal
     - proj
     - pyproj
+    - pip
+    - pip:
+        - model_evaluation@git+https://github.com/hectornieto/model_evaluation
