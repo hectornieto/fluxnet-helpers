@@ -7,6 +7,14 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _all_energy_balance(ec_df):
+    """True where NETRAD, G_F_MDS, LE_F_MDS and H_F_MDS are all valid; a missing column counts as
+    invalid (e.g. G_F_MDS with check_ground_heat_flux=False)."""
+    cols = ("NETRAD", "G_F_MDS", "LE_F_MDS", "H_F_MDS")
+    return np.logical_and.reduce([np.isfinite(ec_df[c].to_numpy(float)) if c in ec_df
+                                  else np.zeros(len(ec_df), dtype=bool) for c in cols])
+
+
 def read_hourly_table(ec_filename,
                       use_radiation_components=False,
                       check_ground_heat_flux=True):
@@ -52,12 +60,7 @@ def read_hourly_table(ec_filename,
         ec_df[["TIMESTAMP_START", "TIMESTAMP_END"]].mean(axis=1))
 
     new_cols["DATE"] = new_cols["TIMESTAMP"].dt.date
-    new_cols["ALL_EB"] = np.logical_and.reduce((
-        np.isfinite(ec_df["NETRAD"].values),
-        np.isfinite(ec_df["G_F_MDS"].values),
-        np.isfinite(ec_df["LE_F_MDS"].values),
-        np.isfinite(ec_df["H_F_MDS"].values),
-    ))
+    new_cols["ALL_EB"] = _all_energy_balance(ec_df)
 
     ec_df = pd.concat([ec_df, pd.DataFrame(new_cols)], axis=1)
 
@@ -103,10 +106,7 @@ def read_daily_table(ec_filename,
                                         format="%Y%m%d")
 
     new_cols["DATE"] = ec_df["TIMESTAMP"].dt.date
-    new_cols["ALL_EB"] = np.logical_and.reduce((
-        np.isfinite(ec_df["NETRAD"]), np.isfinite(ec_df["G_F_MDS"]),
-        np.isfinite(ec_df["LE_F_MDS"]), np.isfinite(ec_df["H_F_MDS"]),
-    ))
+    new_cols["ALL_EB"] = _all_energy_balance(ec_df)
 
     ec_df = pd.concat([ec_df, pd.DataFrame(new_cols)], axis=1)
 
