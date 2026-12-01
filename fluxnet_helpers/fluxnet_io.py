@@ -3,6 +3,8 @@ import pandas as pd
 from . import meteo_utils as met
 from . import energy_balance_correction as ebc
 from . import drought_indices as di
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_hourly_table(ec_filename,
@@ -12,17 +14,17 @@ def read_hourly_table(ec_filename,
     ec_df = pd.read_csv(ec_filename, sep=',', na_values=-9999)
     columns = list(ec_df.columns)
     if len(ec_df) == 0:
-        print(f"No valid FLUXNET data, skipping site")
+        logger.critical(f"No valid FLUXNET data, skipping site")
         return None
 
     if "NETRAD" not in columns:
-        print(f"NETRAD field missing, checking for radiation components")
+        logger.info(f"NETRAD field missing, checking for radiation components")
         use_radiation_components=True
 
     if use_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
-            print(f"No FLUXNET net radiation components")
+            logger.warning(f"No FLUXNET net radiation components")
             ec_df["NETRAD"] = np.nan
         else:
             ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
@@ -30,7 +32,7 @@ def read_hourly_table(ec_filename,
 
     if check_ground_heat_flux:
         if "G_F_MDS" not in columns:
-            print(f"No FLUXNET ground heat flux available,")
+            logger.warning(f"No FLUXNET ground heat flux available,")
             ec_df["G_F_MDS"] = np.nan
 
     # Convert to Kelvin and mb
@@ -68,17 +70,17 @@ def read_daily_table(ec_filename,
     ec_df = pd.read_csv(ec_filename, sep=',', na_values=-9999)
     columns = list(ec_df.columns)
     if len(ec_df) == 0:
-        print(f"No valid FLUXNET data, skipping site")
+        logger.warning(f"No valid FLUXNET data, skipping site")
         return None
 
     if "NETRAD" not in columns:
-        print(f"NETRAD field missing, checking for radiation components")
+        logger.info(f"NETRAD field missing, checking for radiation components")
         use_radiation_components=True
 
     if use_radiation_components:
         if "LW_OUT" not in columns or "SW_OUT" not in columns \
                 or "SW_IN_F" not in columns or "LW_IN_F" not in columns:
-            print(f"No FLUXNET net radiation components")
+            logger.warning(f"No FLUXNET net radiation components")
             ec_df["NETRAD"] = np.nan
         else:
             ec_df["NETRAD"] = ec_df["SW_IN_F"] + ec_df["LW_IN_F"] \
@@ -86,7 +88,7 @@ def read_daily_table(ec_filename,
 
     if check_ground_heat_flux:
         if "G_F_MDS" not in columns:
-            print(f"No FLUXNET ground heat flux available")
+            logger.warning(f"No FLUXNET ground heat flux available")
             ec_df["G_F_MDS"] = np.nan
 
 
@@ -153,7 +155,7 @@ def et_daily_table(ec_daily_filename,
         check_ground_heat_flux=check_ground_heat_flux)
 
     if "NETRAD" not in ec_df.columns or "G_F_MDS" not in ec_df.columns:
-        print("Energy Balance Closure not possible to compute")
+        logger.critical("Energy Balance Closure not possible to compute")
         ec_df = ec_df.copy()
         for var in ET_VARS + ET_UNC_VARS + ET_DERIVED:
             ec_df[var] = np.nan

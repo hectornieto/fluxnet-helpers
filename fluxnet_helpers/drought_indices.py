@@ -5,6 +5,8 @@ from scipy.special import gamma
 from scipy.optimize import minimize_scalar
 import datetime as dt
 import matplotlib.pyplot as plt
+import logging
+logger = logging.getLogger(__name__)
 
 WET_LIMIT = 0.5
 NORMAL_LIMIT = (0.5, -0.5)
@@ -334,7 +336,7 @@ def drought_propagation_framework(spei, sdmi, min_duration=14):
     drought_phase[case] = 8
     # Fill the remaining cases with the previous phase
     drought_phase = pd.Series(drought_phase).ffill().bfill().values
-    print("Separate phase 3 from 7 based on the timeseries development")
+    logger.info("Separate phase 3 from 7 based on the timeseries development")
     df = pd.DataFrame(drought_phase, columns=["phase"])
     while True:
         # Find cases where phase 3 is preceded by a larger phase
@@ -345,7 +347,7 @@ def drought_propagation_framework(spei, sdmi, min_duration=14):
         else:
             break
 
-    print(f"Eliminate phases with less than {min_duration} consecutive days")
+    logger.info(f"Eliminate phases with less than {min_duration} consecutive days")
     drought_phase = merge_phases(drought_phase, min_duration)
     return drought_phase
 

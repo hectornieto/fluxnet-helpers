@@ -5,6 +5,8 @@ from numpy import ma
 from scipy.ndimage.interpolation import rotate
 from . import meteo_utils as met
 from matplotlib import pyplot as plt
+import logging
+logger = logging.getLogger(__name__)
 
 # Global constants
 # von Karman's constant
@@ -177,7 +179,7 @@ def footprint_Kljun(ustar, h, le, t_a, zm, zo, sigma_v=None, bl_height=3000,
     # Real scale f(x,y)
     dx = np.abs(x_ci[2] - x_ci[1])
     if dx == 0:
-        print("Could not compute footprint")
+        logger.critical("Could not compute footprint")
         return None, None
 
     y_pos = np.arange(0, (len(x_ci) / 2.) * dx * 1.5, dx)
@@ -367,7 +369,7 @@ def geolocate_2d_footprint(fp_xy, xy, windir, tower_position, projection, output
     rows, cols = np.shape(fp_xy)
     delta_x = np.nanmean(xy[2:] - xy[1:-1])
     if delta_x == 0:
-        print("Could not compute geotransform")
+        logger.critical("Could not compute geotransform")
         return False
 
     delta_y = -delta_x
