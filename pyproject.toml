@@ -16,7 +16,8 @@ maintainers = [
 ]
 
 dependencies = [
-	"numpy",
+    "numpy",
+    "numpy>=2.3.4; python_version >= '3.14'",    
     "pandas",
     "scipy",
     "matplotlib",
@@ -52,3 +53,7 @@ Homepage = "https://github.com/hectornieto/fluxnet-helpers"
 [tool.setuptools.packages.find]
 include = ["fluxnet_helpers*"]
 
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
